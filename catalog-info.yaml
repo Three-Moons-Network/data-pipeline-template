@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: data-pipeline-template
+  description: >
+    Starting-point template for TMN data pipeline projects.
+  annotations:
+    github.com/project-slug: Three-Moons-Network/data-pipeline-template
+  tags:
+    - template
+    - python
+spec:
+  type: other
+  lifecycle: experimental
+  owner: user:linuxlsr
