@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import boto3
 import pytest
@@ -19,7 +19,6 @@ os.environ["DYNAMODB_TABLE"] = "test-records"
 os.environ["ENVIRONMENT"] = "test"
 
 from src.ingest import (
-    batch_write_records,
     enrich_record,
     generate_record_id,
     lambda_handler,
@@ -28,14 +27,16 @@ from src.ingest import (
     parse_json,
 )
 
-
 # ---------------------------------------------------------------------------
 # parse_csv
 # ---------------------------------------------------------------------------
 
+
 class TestParseCsv:
     def test_basic_csv(self):
-        content = "name,email,amount\nAlice,alice@example.com,100\nBob,bob@example.com,200"
+        content = (
+            "name,email,amount\nAlice,alice@example.com,100\nBob,bob@example.com,200"
+        )
         records = parse_csv(content)
         assert len(records) == 2
         assert records[0]["name"] == "Alice"
@@ -59,7 +60,7 @@ class TestParseCsv:
         assert records[0]["email"] == ""
 
     def test_respects_max_records(self):
-        lines = ["id,val"] + [f"{i},{i*10}" for i in range(20000)]
+        lines = ["id,val"] + [f"{i},{i * 10}" for i in range(20000)]
         content = "\n".join(lines)
         with patch("src.ingest.MAX_RECORDS", 100):
             records = parse_csv(content)
@@ -69,6 +70,7 @@ class TestParseCsv:
 # ---------------------------------------------------------------------------
 # parse_json
 # ---------------------------------------------------------------------------
+
 
 class TestParseJson:
     def test_array_of_objects(self):
@@ -91,6 +93,7 @@ class TestParseJson:
 # parse_file
 # ---------------------------------------------------------------------------
 
+
 class TestParseFile:
     def test_csv_extension(self):
         records = parse_file("data.csv", "a,b\n1,2")
@@ -112,6 +115,7 @@ class TestParseFile:
 # ---------------------------------------------------------------------------
 # generate_record_id
 # ---------------------------------------------------------------------------
+
 
 class TestGenerateRecordId:
     def test_deterministic(self):
@@ -138,6 +142,7 @@ class TestGenerateRecordId:
 # enrich_record
 # ---------------------------------------------------------------------------
 
+
 class TestEnrichRecord:
     def test_adds_metadata(self):
         enriched = enrich_record({"name": "Alice"}, "s3://b/k", 0)
@@ -157,6 +162,7 @@ class TestEnrichRecord:
 # ---------------------------------------------------------------------------
 # lambda_handler (integration with mocked S3 + DynamoDB)
 # ---------------------------------------------------------------------------
+
 
 @mock_aws
 class TestLambdaHandler:
@@ -179,12 +185,14 @@ class TestLambdaHandler:
 
     def _s3_event(self, key: str, size: int = 100) -> dict:
         return {
-            "Records": [{
-                "s3": {
-                    "bucket": {"name": "test-bucket"},
-                    "object": {"key": key, "size": size},
+            "Records": [
+                {
+                    "s3": {
+                        "bucket": {"name": "test-bucket"},
+                        "object": {"key": key, "size": size},
+                    }
                 }
-            }]
+            ]
         }
 
     def test_csv_ingestion(self):
@@ -200,14 +208,18 @@ class TestLambdaHandler:
     def test_json_ingestion(self):
         s3_client = self._setup_aws()
         json_data = json.dumps([{"id": 1, "val": "a"}, {"id": 2, "val": "b"}])
-        s3_client.put_object(Bucket="test-bucket", Key="incoming/data.json", Body=json_data.encode())
+        s3_client.put_object(
+            Bucket="test-bucket", Key="incoming/data.json", Body=json_data.encode()
+        )
 
         result = lambda_handler(self._s3_event("incoming/data.json"), None)
         assert result["results"][0]["records_parsed"] == 2
 
     def test_unsupported_file_returns_error(self):
         s3_client = self._setup_aws()
-        s3_client.put_object(Bucket="test-bucket", Key="incoming/bad.xml", Body=b"<data/>")
+        s3_client.put_object(
+            Bucket="test-bucket", Key="incoming/bad.xml", Body=b"<data/>"
+        )
 
         result = lambda_handler(self._s3_event("incoming/bad.xml"), None)
         assert result["results"][0]["status"] == "error"

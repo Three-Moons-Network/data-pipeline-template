@@ -6,10 +6,8 @@ from __future__ import annotations
 
 import json
 import os
-from unittest.mock import MagicMock, patch
 
 import boto3
-import pytest
 from moto import mock_aws
 
 os.environ["DYNAMODB_TABLE"] = "test-records"
@@ -31,21 +29,30 @@ class TestQueryHandler:
         )
 
         # Seed data
-        table.put_item(Item={
-            "record_id": "abc123",
-            "source_key": "s3://bucket/incoming/test.csv",
-            "status": "ingested",
-            "data": json.dumps({"name": "Alice"}),
-        })
-        table.put_item(Item={
-            "record_id": "def456",
-            "source_key": "s3://bucket/incoming/test.csv",
-            "status": "processed",
-            "data": json.dumps({"name": "Bob"}),
-        })
+        table.put_item(
+            Item={
+                "record_id": "abc123",
+                "source_key": "s3://bucket/incoming/test.csv",
+                "status": "ingested",
+                "data": json.dumps({"name": "Alice"}),
+            }
+        )
+        table.put_item(
+            Item={
+                "record_id": "def456",
+                "source_key": "s3://bucket/incoming/test.csv",
+                "status": "processed",
+                "data": json.dumps({"name": "Bob"}),
+            }
+        )
         return table
 
-    def _event(self, route_key: str, path_params: dict = None, query_params: dict = None) -> dict:
+    def _event(
+        self,
+        route_key: str,
+        path_params: dict | None = None,
+        query_params: dict | None = None,
+    ) -> dict:
         return {
             "routeKey": route_key,
             "pathParameters": path_params or {},
@@ -55,7 +62,9 @@ class TestQueryHandler:
     def test_get_record_found(self):
         self._setup_dynamodb()
         result = lambda_handler(
-            self._event("GET /records/{record_id}", path_params={"record_id": "abc123"}),
+            self._event(
+                "GET /records/{record_id}", path_params={"record_id": "abc123"}
+            ),
             None,
         )
         assert result["statusCode"] == 200
@@ -65,7 +74,9 @@ class TestQueryHandler:
     def test_get_record_not_found(self):
         self._setup_dynamodb()
         result = lambda_handler(
-            self._event("GET /records/{record_id}", path_params={"record_id": "nonexistent"}),
+            self._event(
+                "GET /records/{record_id}", path_params={"record_id": "nonexistent"}
+            ),
             None,
         )
         assert result["statusCode"] == 404

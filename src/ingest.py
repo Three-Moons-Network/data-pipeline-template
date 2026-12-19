@@ -22,7 +22,7 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import boto3
@@ -48,6 +48,7 @@ table = dynamodb.Table(TABLE_NAME)
 # ---------------------------------------------------------------------------
 # Parsing
 # ---------------------------------------------------------------------------
+
 
 def parse_csv(content: str) -> list[dict[str, str]]:
     """Parse CSV content into a list of dicts."""
@@ -96,17 +97,20 @@ def parse_json(content: str) -> list[dict[str, Any]]:
 def parse_file(key: str, content: str) -> list[dict[str, Any]]:
     """Route to the correct parser based on file extension."""
     lower = key.lower()
-    if lower.endswith(".csv") or lower.endswith(".tsv"):
+    if lower.endswith((".csv", ".tsv")):
         return parse_csv(content)
-    elif lower.endswith(".json") or lower.endswith(".jsonl"):
+    elif lower.endswith((".json", ".jsonl")):
         return parse_json(content)
     else:
-        raise ValueError(f"Unsupported file type: {key}. Expected .csv, .tsv, .json, or .jsonl")
+        raise ValueError(
+            f"Unsupported file type: {key}. Expected .csv, .tsv, .json, or .jsonl"
+        )
 
 
 # ---------------------------------------------------------------------------
 # Record enrichment
 # ---------------------------------------------------------------------------
+
 
 def generate_record_id(source_key: str, record: dict) -> str:
     """Deterministic ID from source + record content for idempotency."""
@@ -118,7 +122,7 @@ def generate_record_id(source_key: str, record: dict) -> str:
 def enrich_record(record: dict, source_key: str, index: int) -> dict:
     """Add pipeline metadata to a record."""
     record_id = generate_record_id(source_key, record)
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
 
     return {
         "record_id": record_id,
@@ -134,6 +138,7 @@ def enrich_record(record: dict, source_key: str, index: int) -> dict:
 # ---------------------------------------------------------------------------
 # DynamoDB writes
 # ---------------------------------------------------------------------------
+
 
 def batch_write_records(records: list[dict]) -> tuple[int, int]:
     """Write records to DynamoDB in batches. Returns (success_count, error_count)."""
@@ -157,6 +162,7 @@ def batch_write_records(records: list[dict]) -> tuple[int, int]:
 # ---------------------------------------------------------------------------
 # Lambda entry point
 # ---------------------------------------------------------------------------
+
 
 def lambda_handler(event: dict, context: Any) -> dict:
     """
@@ -210,10 +216,12 @@ def lambda_handler(event: dict, context: Any) -> dict:
 
         except Exception:
             logger.exception("Failed to process s3://%s/%s", bucket, key)
-            results.append({
-                "source": f"s3://{bucket}/{key}",
-                "status": "error",
-                "error": "See CloudWatch logs for details",
-            })
+            results.append(
+                {
+                    "source": f"s3://{bucket}/{key}",
+                    "status": "error",
+                    "error": "See CloudWatch logs for details",
+                }
+            )
 
     return {"results": results}

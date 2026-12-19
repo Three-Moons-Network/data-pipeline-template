@@ -17,7 +17,7 @@ import os
 from typing import Any
 
 import boto3
-from boto3.dynamodb.conditions import Attr, Key
+from boto3.dynamodb.conditions import Attr
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -34,6 +34,7 @@ table = dynamodb.Table(TABLE_NAME)
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def json_response(status: int, body: dict) -> dict:
     """Standard API Gateway response."""
     return {
@@ -49,6 +50,7 @@ def json_response(status: int, body: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Route handlers
 # ---------------------------------------------------------------------------
+
 
 def get_record(record_id: str) -> dict:
     """Fetch a single record by ID."""
@@ -91,11 +93,14 @@ def query_records(params: dict[str, str]) -> dict:
         logger.error("DynamoDB scan error: %s", exc)
         return json_response(500, {"error": "Database error"})
 
-    return json_response(200, {
-        "count": result["Count"],
-        "records": result["Items"],
-        "scanned": result["ScannedCount"],
-    })
+    return json_response(
+        200,
+        {
+            "count": result["Count"],
+            "records": result["Items"],
+            "scanned": result["ScannedCount"],
+        },
+    )
 
 
 def get_stats() -> dict:
@@ -118,16 +123,20 @@ def get_stats() -> dict:
         logger.error("DynamoDB stats error: %s", exc)
         return json_response(500, {"error": "Database error"})
 
-    return json_response(200, {
-        "total_records": total,
-        "by_status": statuses,
-        "environment": ENVIRONMENT,
-    })
+    return json_response(
+        200,
+        {
+            "total_records": total,
+            "by_status": statuses,
+            "environment": ENVIRONMENT,
+        },
+    )
 
 
 # ---------------------------------------------------------------------------
 # Lambda entry point
 # ---------------------------------------------------------------------------
+
 
 def lambda_handler(event: dict, context: Any) -> dict:
     """
