@@ -140,6 +140,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
     id     = "transition-to-ia"
     status = "Enabled"
 
+    filter {} # all objects
+
     transition {
       days          = var.s3_lifecycle_days
       storage_class = "STANDARD_IA"
@@ -495,8 +497,8 @@ resource "aws_cloudwatch_dashboard" "pipeline" {
         width  = 12
         height = 6
         properties = {
-          title   = "Ingest Lambda — Invocations & Errors"
-          region  = var.aws_region
+          title  = "Ingest Lambda — Invocations & Errors"
+          region = var.aws_region
           metrics = [
             ["AWS/Lambda", "Invocations", "FunctionName", aws_lambda_function.ingest.function_name],
             ["AWS/Lambda", "Errors", "FunctionName", aws_lambda_function.ingest.function_name],
@@ -512,8 +514,8 @@ resource "aws_cloudwatch_dashboard" "pipeline" {
         width  = 12
         height = 6
         properties = {
-          title   = "Ingest Lambda — Duration"
-          region  = var.aws_region
+          title  = "Ingest Lambda — Duration"
+          region = var.aws_region
           metrics = [
             ["AWS/Lambda", "Duration", "FunctionName", aws_lambda_function.ingest.function_name, { stat = "Average" }],
             ["AWS/Lambda", "Duration", "FunctionName", aws_lambda_function.ingest.function_name, { stat = "p99" }],
@@ -528,8 +530,8 @@ resource "aws_cloudwatch_dashboard" "pipeline" {
         width  = 12
         height = 6
         properties = {
-          title   = "DynamoDB — Read/Write Capacity"
-          region  = var.aws_region
+          title  = "DynamoDB — Read/Write Capacity"
+          region = var.aws_region
           metrics = [
             ["AWS/DynamoDB", "ConsumedReadCapacityUnits", "TableName", aws_dynamodb_table.records.name],
             ["AWS/DynamoDB", "ConsumedWriteCapacityUnits", "TableName", aws_dynamodb_table.records.name],
@@ -545,8 +547,8 @@ resource "aws_cloudwatch_dashboard" "pipeline" {
         width  = 12
         height = 6
         properties = {
-          title   = "Query API — Invocations & Latency"
-          region  = var.aws_region
+          title  = "Query API — Invocations & Latency"
+          region = var.aws_region
           metrics = [
             ["AWS/Lambda", "Invocations", "FunctionName", aws_lambda_function.query.function_name],
             ["AWS/Lambda", "Duration", "FunctionName", aws_lambda_function.query.function_name, { stat = "p99" }],
